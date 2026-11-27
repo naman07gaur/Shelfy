@@ -1,0 +1,733 @@
+// Shelfy schema. See docs/DATABASE_SCHEMA.md for the full design.
+// Phase 1: identity, location and category foundations.
+// Phase 2: Better Auth tables (Session, Account, Verification, RateLimit),
+//          app rate-limit buckets, profile city + avatar.
+// Phase 3: canonical Book, BookListing, BookImage, ValuationRule, PlatformConfig.
+// Phase 4: search (FTS + trigram expression indexes, see migrations), WishlistItem, DirectMatch, Notification.
+// Phase 5: Wallet, WalletTransaction (append-only ledger, DB-maintained balances), CreditPackage.
+// Phase 6: Exchange, ExchangeParticipant, ExchangeEvent; listing activeExchangeId.
+// Phase 7: Message (exchange chat + system messages), MeetupPlan.
+// Phase 8: Review, Report, AdminAuditLog; BookListing.featuredAt.
+// Phase 9 is hardening only.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+/// Field names follow Better Auth's expectations. Emails are stored lower-cased.
+model User {
+  id              String     @id @default(cuid(2))
+  name            String
+  email           String     @unique
+  emailVerified   Boolean    @default(false)
+  image           String?
+  /// Never settable through any public input. Granted only by scripts/grant-admin.ts.
+  role            Role       @default(USER)
+  status          UserStatus @default(ACTIVE)
+  suspendedReason String?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  profile            UserProfile?
+  genres             UserGenre[]
+  sessions           Session[]
+  accounts           Account[]
+  listings           BookListing[]
+  images             BookImage[]
+  wishlist           WishlistItem[]
+  notifications      Notification[]
+  matchesAsA         DirectMatch[]         @relation("MatchUserA")
+  matchesAsB         DirectMatch[]         @relation("MatchUserB")
+  wallet             Wallet?
+  exchangesInitiated Exchange[]            @relation("ExchangeInitiator")
+  exchangeRoles      ExchangeParticipant[]
+  messages           Message[]
+  reviewsWritten     Review[]              @relation("Reviewer")
+  reviewsReceived    Review[]              @relation("Reviewee")
+  reportsFiled       Report[]              @relation("Reporter")
+  reportsAgainst     Report[]              @relation("ReportTargetUser")
+  adminActions       AdminAuditLog[]
+}
+
+model UserProfile {
+  userId                 String    @id
+  user                   User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Lower-case [a-z0-9-], enforced by validation and a CHECK constraint.
+  handle                 String    @unique
+  bio                    String?   @db.VarChar(280)
+  /// Chosen at signup; the area (neighbourhood) must belong to this city.
+  cityId                 String?
+  city                   City?     @relation(fields: [cityId], references: [id])
+  areaId                 String?
+  area                   Area?     @relation(fields: [areaId], references: [id])
+  /// Storage key of the processed avatar (WebP, EXIF stripped). Served via /media.
+  avatarKey              String?
+  onboardingCompletedAt  DateTime?
+  completedExchangeCount Int       @default(0)
+  ratingSum              Int       @default(0)
+  ratingCount            Int       @default(0)
+  cancellationCount      Int       @default(0)
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  @@index([areaId])
+  @@index([cityId])
+}
+
+model UserGenre {
+  userId     String
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  categoryId String
+  category   BookCategory @relation(fields: [categoryId], references: [id])
+
+  @@id([userId, categoryId])
+}
+
+model City {
+  id       String        @id @default(cuid(2))
+  slug     String        @unique
+  name     String
+  state    String
+  /// Public city-centre coordinate, used only for distance between areas.
+  lat      Float
+  lng      Float
+  isActive Boolean       @default(true)
+  areas    Area[]
+  profiles UserProfile[]
+}
+
+/// A neighbourhood. Its centroid is public; users never store exact coordinates.
+model Area {
+  id       String        @id @default(cuid(2))
+  cityId   String
+  city     City          @relation(fields: [cityId], references: [id])
+  slug     String
+  name     String
+  lat      Float
+  lng      Float
+  isActive Boolean       @default(true)
+  profiles UserProfile[]
+  listings BookListing[]
+
+  @@unique([cityId, slug])
+  @@index([lat, lng])
+}
+
+model BookCategory {
+  id              String        @id @default(cuid(2))
+  slug            String        @unique
+  name            String
+  sortOrder       Int
+  isActive        Boolean       @default(true)
+  /// null = 1.0. Admin-configurable valuation modifier (docs/PRODUCT_SPEC.md §4.2).
+  valuationFactor Decimal?      @db.Decimal(4, 2)
+  userGenres      UserGenre[]
+  listings        BookListing[]
+}
+
+// ─── Better Auth ────────────────────────────────────────────────────────────
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  /// Password hash (scrypt) for email + password accounts.
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+/// Better Auth's own limiter for direct calls to /api/auth/*.
+model RateLimit {
+  id          String @id
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+}
+
+/// App-level fixed-window limiter (server actions, uploads). See src/server/infra/rate-limit.ts.
+model RateLimitBucket {
+  key         String
+  windowStart DateTime
+  count       Int      @default(0)
+
+  @@id([key, windowStart])
+  @@index([windowStart])
+}
+
+// ─── Listings & valuation ───────────────────────────────────────────────────
+
+enum BookCondition {
+  LIKE_NEW
+  VERY_GOOD
+  GOOD
+  ACCEPTABLE
+  POOR
+}
+
+/// docs/PRODUCT_SPEC.md §7.3. RESERVED/EXCHANGED are set by exchanges (Phase 6); HIDDEN/REJECTED by admins (Phase 8).
+enum ListingStatus {
+  AVAILABLE
+  RESERVED
+  EXCHANGED
+  PAUSED
+  REMOVED
+  HIDDEN
+  REJECTED
+}
+
+/// The canonical work, shared by every copy of it. Used for matching and search.
+model Book {
+  id        String         @id @default(cuid(2))
+  title     String
+  author    String
+  /// Normalized keys from src/server/domain/normalize.ts.
+  titleKey  String
+  authorKey String
+  createdAt DateTime       @default(now())
+  listings  BookListing[]
+  wishes    WishlistItem[]
+
+  @@unique([titleKey, authorKey])
+  @@index([titleKey])
+}
+
+/// One physical copy looking for its next reader.
+model BookListing {
+  id                   String        @id @default(cuid(2))
+  ownerId              String
+  owner                User          @relation(fields: [ownerId], references: [id])
+  bookId               String
+  book                 Book          @relation(fields: [bookId], references: [id])
+  categoryId           String
+  category             BookCategory  @relation(fields: [categoryId], references: [id])
+  areaId               String
+  area                 Area          @relation(fields: [areaId], references: [id])
+  /// As the owner typed them (the canonical Book holds the shared version).
+  title                String
+  author               String
+  description          String        @db.VarChar(2000)
+  mrpPaise             Int
+  edition              String?       @db.VarChar(80)
+  publicationYear      Int?
+  condition            BookCondition
+  /// Integer credits, within the valuation band recomputed by the server.
+  creditValue          Int
+  valuationRuleVersion Int
+  valuationRule        ValuationRule @relation(fields: [valuationRuleVersion], references: [version])
+  /// {ruleVersion, mrpPaise, condition, categoryFactorPct, suggested, min, max, chosen}
+  valuationSnapshot    Json
+  allowsMeetup         Boolean
+  allowsShipping       Boolean
+  status               ListingStatus @default(AVAILABLE)
+  moderationNote       String?
+  publishedAt          DateTime      @default(now())
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+  images               BookImage[]
+  matchesAsA           DirectMatch[] @relation("MatchListingA")
+  matchesAsB           DirectMatch[] @relation("MatchListingB")
+  /// The exchange holding this book while RESERVED/EXCHANGED (a direct swap holds two books).
+  activeExchangeId     String?
+  activeExchange       Exchange?     @relation("ActiveExchange", fields: [activeExchangeId], references: [id])
+  requestedIn          Exchange[]    @relation("ExchangeListing")
+  /// Set by admins to feature the book on Discover.
+  featuredAt           DateTime?
+  reports              Report[]
+  offeredIn            Exchange[]    @relation("ExchangeOfferedListing")
+
+  @@index([status, publishedAt(sort: Desc), id])
+  @@index([status, categoryId, publishedAt(sort: Desc)])
+  @@index([status, creditValue])
+  @@index([ownerId, status])
+  @@index([areaId, status])
+  @@index([bookId, status])
+  @@index([activeExchangeId])
+}
+
+/// A processed photo. Uploaded first (listingId null = staged), attached when the listing is saved.
+model BookImage {
+  id          String       @id @default(cuid(2))
+  ownerId     String
+  owner       User         @relation(fields: [ownerId], references: [id])
+  listingId   String?
+  listing     BookListing? @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  /// 0 = cover. Null while staged.
+  position    Int?
+  keyLarge    String
+  keyMedium   String
+  keyThumb    String
+  width       Int
+  height      Int
+  blurDataUrl String
+  createdAt   DateTime     @default(now())
+
+  @@unique([listingId, position])
+  @@index([ownerId, listingId])
+  @@index([listingId, createdAt])
+}
+
+/// Versioned valuation rules. Factors are stored as integer percentages so the
+/// arithmetic in src/server/domain/valuation.ts is exact. Exactly one is active.
+model ValuationRule {
+  version             Int           @id
+  baseFactorPct       Int
+  /// {LIKE_NEW: 60, VERY_GOOD: 50, ...}
+  conditionFactorsPct Json
+  adjustPercent       Int
+  roundTo             Int
+  minValue            Int
+  mrpMinPaise         Int
+  mrpMaxPaise         Int
+  isActive            Boolean       @default(false)
+  createdById         String?
+  createdAt           DateTime      @default(now())
+  listings            BookListing[]
+}
+
+/// Admin-tunable settings (typed JSON). Seeded from src/config/business-defaults.ts.
+model PlatformConfig {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+// ─── Wishlist, matching, notifications ──────────────────────────────────────
+
+/// "I want this book", including books nobody has listed yet.
+model WishlistItem {
+  id        String   @id @default(cuid(2))
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Set when the wish matches a known canonical Book.
+  bookId    String?
+  book      Book?    @relation(fields: [bookId], references: [id])
+  title     String
+  author    String?
+  titleKey  String
+  /// "" when no author was given: then any author matches.
+  authorKey String   @default("")
+  createdAt DateTime @default(now())
+
+  @@unique([userId, titleKey, authorKey])
+  @@index([titleKey])
+  @@index([bookId])
+}
+
+/// Two readers who each have a book the other wants. Canonical order: userAId < userBId.
+/// Validity (both listings still AVAILABLE) is checked when matches are read.
+model DirectMatch {
+  id           String      @id @default(cuid(2))
+  userAId      String
+  userA        User        @relation("MatchUserA", fields: [userAId], references: [id], onDelete: Cascade)
+  /// The book user A gives.
+  listingAId   String
+  listingA     BookListing @relation("MatchListingA", fields: [listingAId], references: [id], onDelete: Cascade)
+  userBId      String
+  userB        User        @relation("MatchUserB", fields: [userBId], references: [id], onDelete: Cascade)
+  /// The book user B gives.
+  listingBId   String
+  listingB     BookListing @relation("MatchListingB", fields: [listingBId], references: [id], onDelete: Cascade)
+  dismissedByA Boolean     @default(false)
+  dismissedByB Boolean     @default(false)
+  createdAt    DateTime    @default(now())
+
+  @@unique([listingAId, listingBId])
+  @@index([userAId])
+  @@index([userBId])
+}
+
+/// The 12 in-app notification types from the brief (§11). Wired as their features land.
+enum NotificationType {
+  EXCHANGE_REQUESTED
+  EXCHANGE_ACCEPTED
+  EXCHANGE_DECLINED
+  NEW_MESSAGE
+  WISHLIST_MATCH
+  DIRECT_MATCH
+  CONFIRMATION_REQUESTED
+  EXCHANGE_COMPLETED
+  CREDITS_RECEIVED
+  CREDITS_RESERVED
+  EXCHANGE_CANCELLED
+  NEW_REVIEW
+}
+
+model Notification {
+  id        String           @id @default(cuid(2))
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  title     String
+  body      String
+  /// In-app path to open (relative).
+  href      String
+  /// Prevents the same event notifying twice.
+  dedupeKey String?
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, readAt, createdAt(sort: Desc)])
+  /// Notification page: newest first, keyset-paginated.
+  @@index([userId, createdAt(sort: Desc), id(sort: Desc)])
+}
+
+// ─── Wallet & ledger ────────────────────────────────────────────────────────
+
+enum WalletTxType {
+  RESERVE
+  RELEASE
+  SPEND
+  EARN
+  PURCHASE
+  REFUND
+  ADMIN_ADJUSTMENT
+  PROMO_GRANT
+}
+
+/// Cached balances. Changed ONLY by the ledger trigger when a WalletTransaction is
+/// inserted (see the wallet migration); a direct UPDATE of balances is rejected.
+model Wallet {
+  userId       String              @id
+  user         User                @relation(fields: [userId], references: [id], onDelete: Restrict)
+  available    Int                 @default(0)
+  reserved     Int                 @default(0)
+  totalEarned  Int                 @default(0)
+  totalSpent   Int                 @default(0)
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @default(now())
+  transactions WalletTransaction[]
+}
+
+/// Append-only ledger: the source of truth. UPDATE/DELETE are rejected by a trigger.
+/// *After values are filled in by the database at insert time.
+model WalletTransaction {
+  id             String       @id
+  walletUserId   String
+  wallet         Wallet       @relation(fields: [walletUserId], references: [userId], onDelete: Restrict)
+  type           WalletTxType
+  availableDelta Int
+  reservedDelta  Int
+  availableAfter Int
+  reservedAfter  Int
+  exchangeId     String?
+  exchange       Exchange?    @relation(fields: [exchangeId], references: [id], onDelete: Restrict)
+  /// Set from Phase 8 (admin audit log).
+  auditLogId     String?
+  /// Future payment-provider reference for PURCHASE.
+  externalRef    String?
+  description    String
+  /// e.g. promo:signup:<userId>, exchange:<id>:reserve. Duplicates are no-ops.
+  idempotencyKey String       @unique
+  createdAt      DateTime     @default(now())
+
+  @@index([walletUserId, createdAt(sort: Desc), id])
+  @@index([exchangeId])
+}
+
+/// Packages shown as "coming soon" until a real payment integration exists.
+model CreditPackage {
+  id         String  @id @default(cuid(2))
+  pricePaise Int
+  credits    Int
+  isActive   Boolean @default(true)
+  sortOrder  Int
+}
+
+// ─── Exchanges ──────────────────────────────────────────────────────────────
+
+enum ExchangeType {
+  CREDIT
+  DIRECT
+}
+
+/// docs/PRODUCT_SPEC.md §7. Transitions live in src/server/domain/exchange-machine.ts.
+enum ExchangeStatus {
+  REQUESTED
+  PROPOSED
+  ACCEPTED
+  READY
+  AWAITING_CONFIRMATION
+  COMPLETED
+  DECLINED
+  CANCELLED
+  EXPIRED
+  DISPUTED
+}
+
+enum HandoverMethod {
+  MEETUP
+  SHIPPING
+}
+
+enum ParticipantRole {
+  REQUESTER
+  OWNER
+  PROPOSER
+  RECIPIENT
+}
+
+model Exchange {
+  id               String                @id @default(cuid(2))
+  /// Human-friendly reference, e.g. SHX-7K2Q9.
+  publicRef        String                @unique
+  type             ExchangeType
+  status           ExchangeStatus
+  /// CREDIT only: snapshot of the listing's value at request time.
+  creditAmount     Int?
+  method           HandoverMethod?
+  initiatorId      String
+  initiator        User                  @relation("ExchangeInitiator", fields: [initiatorId], references: [id])
+  /// CREDIT: the requested book. DIRECT: the recipient's book.
+  listingId        String
+  listing          BookListing           @relation("ExchangeListing", fields: [listingId], references: [id])
+  /// DIRECT only: the proposer's book.
+  offeredListingId String?
+  offeredListing   BookListing?          @relation("ExchangeOfferedListing", fields: [offeredListingId], references: [id])
+  /// The requester's optional opening note (plain text).
+  note             String?               @db.VarChar(500)
+  cancelReason     String?               @db.VarChar(500)
+  cancelledById    String?
+  disputeReason    String?               @db.VarChar(1000)
+  disputedById     String?
+  disputedAt       DateTime?
+  expiresAt        DateTime?
+  acceptedAt       DateTime?
+  firstConfirmedAt DateTime?
+  completedAt      DateTime?
+  closedAt         DateTime?
+  /// Optimistic concurrency: every transition is `WHERE status = from AND version = v`.
+  version          Int                   @default(0)
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+  participants     ExchangeParticipant[]
+  events           ExchangeEvent[]
+  ledgerEntries    WalletTransaction[]
+  reservedListings BookListing[]         @relation("ActiveExchange")
+  messages         Message[]
+  meetupPlan       MeetupPlan?
+  reviews          Review[]
+  reports          Report[]
+
+  @@index([status, expiresAt])
+  @@index([status, firstConfirmedAt])
+  @@index([listingId, status])
+  @@index([offeredListingId, status])
+  @@index([createdAt])
+}
+
+model ExchangeParticipant {
+  exchangeId        String
+  exchange          Exchange        @relation(fields: [exchangeId], references: [id], onDelete: Cascade)
+  userId            String
+  user              User            @relation(fields: [userId], references: [id])
+  role              ParticipantRole
+  givesListingId    String?
+  confirmedAt       DateTime?
+  lastReadMessageAt DateTime?
+
+  @@id([exchangeId, userId])
+  @@index([userId])
+  @@index([givesListingId])
+}
+
+/// Append-only timeline of what happened, shown on the exchange page.
+model ExchangeEvent {
+  id         String   @id @default(cuid(2))
+  exchangeId String
+  exchange   Exchange @relation(fields: [exchangeId], references: [id], onDelete: Cascade)
+  /// e.g. REQUESTED, ACCEPTED, CONFIRMED, COMPLETED, CANCELLED, AUTO_DECLINED, EXPIRED, DISPUTED
+  type       String
+  /// null = the system (expiry, auto-complete).
+  actorId    String?
+  note       String?  @db.VarChar(1000)
+  createdAt  DateTime @default(now())
+
+  @@index([exchangeId, createdAt])
+}
+
+// ─── Messaging & meetup ─────────────────────────────────────────────────────
+
+enum MessageKind {
+  USER
+  SYSTEM
+}
+
+/// One conversation per exchange. Plain text only; never rendered as HTML.
+model Message {
+  id         String      @id @default(cuid(2))
+  reports    Report[]
+  exchangeId String
+  exchange   Exchange    @relation(fields: [exchangeId], references: [id], onDelete: Cascade)
+  /// null for system messages ("Omar accepted…").
+  senderId   String?
+  sender     User?       @relation(fields: [senderId], references: [id])
+  kind       MessageKind @default(USER)
+  body       String      @db.VarChar(2000)
+  createdAt  DateTime    @default(now())
+
+  @@index([exchangeId, createdAt, id])
+}
+
+/// The handover plan. Proposing or changing it clears any earlier agreement.
+model MeetupPlan {
+  exchangeId   String         @id
+  exchange     Exchange       @relation(fields: [exchangeId], references: [id], onDelete: Cascade)
+  method       HandoverMethod
+  /// MEETUP: a public place (never a home address).
+  publicPlace  String?        @db.VarChar(200)
+  proposedTime DateTime?
+  /// SHIPPING: how and when it'll be posted, who pays.
+  shippingNote String?        @db.VarChar(500)
+  proposedById String
+  agreedById   String?
+  agreedAt     DateTime?
+  updatedAt    DateTime       @updatedAt
+}
+
+// ─── Trust & admin ──────────────────────────────────────────────────────────
+
+/// One review per participant per completed exchange, of the *other* participant.
+model Review {
+  id            String   @id @default(cuid(2))
+  exchangeId    String
+  exchange      Exchange @relation(fields: [exchangeId], references: [id])
+  reviewerId    String
+  reviewer      User     @relation("Reviewer", fields: [reviewerId], references: [id])
+  revieweeId    String
+  reviewee      User     @relation("Reviewee", fields: [revieweeId], references: [id])
+  rating        Int      @db.SmallInt
+  body          String?  @db.VarChar(1000)
+  /// Admins can hide a review; hidden reviews don't count towards the rating.
+  isHidden      Boolean  @default(false)
+  editableUntil DateTime
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  reports       Report[]
+
+  @@unique([exchangeId, reviewerId])
+  @@index([revieweeId, createdAt(sort: Desc)])
+}
+
+enum ReportType {
+  LISTING
+  USER
+  MESSAGE
+  REVIEW
+  DISPUTE
+}
+
+enum ReportReason {
+  SPAM
+  INAPPROPRIATE
+  MISLEADING
+  PROHIBITED_ITEM
+  HARASSMENT
+  SCAM
+  NO_SHOW
+  NOT_AS_DESCRIBED
+  OTHER
+}
+
+enum ReportStatus {
+  OPEN
+  IN_REVIEW
+  RESOLVED
+  DISMISSED
+}
+
+model Report {
+  id              String       @id @default(cuid(2))
+  type            ReportType
+  reporterId      String
+  reporter        User         @relation("Reporter", fields: [reporterId], references: [id])
+  targetListingId String?
+  targetListing   BookListing? @relation(fields: [targetListingId], references: [id])
+  targetUserId    String?
+  targetUser      User?        @relation("ReportTargetUser", fields: [targetUserId], references: [id])
+  targetMessageId String?
+  targetMessage   Message?     @relation(fields: [targetMessageId], references: [id])
+  targetReviewId  String?
+  targetReview    Review?      @relation(fields: [targetReviewId], references: [id])
+  exchangeId      String?
+  exchange        Exchange?    @relation(fields: [exchangeId], references: [id])
+  reason          ReportReason
+  details         String?      @db.VarChar(1000)
+  status          ReportStatus @default(OPEN)
+  resolution      String?      @db.VarChar(1000)
+  resolvedById    String?
+  resolvedAt      DateTime?
+  createdAt       DateTime     @default(now())
+
+  @@index([status, createdAt])
+  @@index([reporterId])
+}
+
+/// Append-only record of every admin action (rejected UPDATE/DELETE by trigger).
+model AdminAuditLog {
+  id         String   @id @default(cuid(2))
+  adminId    String
+  admin      User     @relation(fields: [adminId], references: [id])
+  /// e.g. user.suspend, listing.hide, dispute.resolve, wallet.adjust, config.update
+  action     String
+  targetType String
+  targetId   String
+  before     Json?
+  after      Json?
+  reason     String   @db.VarChar(1000)
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt(sort: Desc)])
+  @@index([targetType, targetId])
+}

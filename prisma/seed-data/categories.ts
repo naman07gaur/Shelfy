@@ -1,0 +1,20 @@
+/** The 17 launch categories from the product brief. Admin-manageable after seeding. */
+export const CATEGORIES = [
+  ["fiction", "Fiction"],
+  ["non-fiction", "Non-fiction"],
+  ["self-help", "Self-help"],
+  ["business", "Business"],
+  ["technology", "Technology"],
+  ["programming", "Programming"],
+  ["academic", "Academic"],
+  ["competitive-exams", "Competitive Exams"],
+  ["children", "Children"],
+  ["comics", "Comics"],
+  ["biography", "Biography"],
+  ["finance", "Finance"],
+  ["psychology", "Psychology"],
+  ["philosophy", "Philosophy"],
+  ["history", "History"],
+  ["poetry", "Poetry"],
+  ["others", "Others"],
+] as const;

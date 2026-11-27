@@ -1,0 +1,202 @@
+@import "tailwindcss";
+
+/*
+ * Shelfy design tokens — see docs/DESIGN_SYSTEM.md.
+ * Tailwind's default palette is removed on purpose: only brand colours exist.
+ */
+@theme {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-white: #ffffff;
+
+  --color-paper: #f8f7f3;
+  --color-paper-2: #f0eee7;
+  --color-paper-3: #eae7de;
+  --color-card: #ffffff;
+  --color-ink: #252721;
+  --color-ink-2: #62625a; /* ≥ 4.9:1 on every paper/tint background */
+  --color-ink-3: #9a998f;
+  --color-line: #e7e4dc;
+  --color-line-strong: #d6d2c6;
+
+  --color-sage: #526b55;
+  --color-sage-deep: #435845;
+  --color-sage-tint: #e5ebe3;
+  --color-clay: #dda77b;
+  --color-clay-deep: #a8693f;
+  --color-clay-tint: #f6e8dc;
+  --color-ochre: #a97a2c;
+  --color-ochre-tint: #f3e9d3;
+  --color-brick: #a4473b;
+  --color-brick-tint: #f4e3e0;
+
+  --color-shelf: #cdbfa6;
+  --color-shelf-deep: #b9a988;
+
+  /* Cover palette (typographic covers + illustration spines) */
+  --color-cover-sage: #526b55;
+  --color-cover-clay: #c98f6b;
+  --color-cover-ink: #2f332c;
+  --color-cover-oxblood: #6e3b36;
+  --color-cover-ochre: #c89b4a;
+  --color-cover-slate: #4e5d63;
+  --color-cover-rose: #c9a39a;
+  --color-cover-moss: #5e6b45;
+  --color-cover-bone: #e9e2d3;
+
+  --radius-cover: 4px;
+  --radius-card: 10px;
+  --radius-dialog: 14px;
+
+  --shadow-lift: 0 1px 2px rgb(37 39 33 / 0.06), 0 8px 24px -12px rgb(37 39 33 / 0.18);
+  --shadow-cover: 6px 0 18px -10px rgb(0 0 0 / 0.35);
+
+  --ease-page: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@theme inline {
+  --font-serif: var(--font-dm-serif), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-dm-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/* ---------- Typography scale ---------- */
+@utility type-display {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 2.5rem;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  @media (min-width: 48rem) {
+    font-size: 4rem;
+    line-height: 1.02;
+  }
+}
+@utility type-h1 {
+  font-family: var(--font-serif);
+  font-size: 2rem;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  @media (min-width: 48rem) {
+    font-size: 2.75rem;
+    line-height: 1.1;
+  }
+}
+@utility type-h2 {
+  font-family: var(--font-serif);
+  font-size: 1.625rem;
+  line-height: 1.2;
+  @media (min-width: 48rem) {
+    font-size: 2rem;
+    line-height: 1.15;
+  }
+}
+@utility type-h3 {
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  line-height: 1.25;
+  @media (min-width: 48rem) {
+    font-size: 1.375rem;
+  }
+}
+@utility type-book {
+  font-family: var(--font-serif);
+  font-size: 1.0625rem;
+  line-height: 1.25;
+  @media (min-width: 48rem) {
+    font-size: 1.125rem;
+  }
+}
+@utility type-lede {
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  color: var(--color-ink-2);
+  @media (min-width: 48rem) {
+    font-size: 1.125rem;
+  }
+}
+@utility type-kicker {
+  font-size: 0.75rem;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-ink-2);
+}
+
+/* ---------- Base ---------- */
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
+  }
+  ::selection {
+    background: var(--color-sage-tint);
+    color: var(--color-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-sage);
+    outline-offset: 2px;
+  }
+  .tabular,
+  [data-numeric] {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    scale: 0.98;
+  }
+}
+@keyframes sheet-in {
+  from {
+    translate: 0 100%;
+  }
+}
+
+/* Keep page content clear of the fixed mobile bottom nav (signed-in readers only). */
+@media (width < 48rem) {
+  body:has(nav[aria-label="App"]) {
+    padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+  }
+}

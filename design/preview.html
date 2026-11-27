@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shelfy Design Preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F8F7F3; --paper-2:#F0EEE7; --card:#FFFFFF;
+  --ink:#252721; --ink-2:#6E6E64; --ink-3:#9A998F; --line:#E7E4DC;
+  --sage:#526B55; --sage-deep:#435845; --sage-tint:#E5EBE3;
+  --clay:#DDA77B; --clay-deep:#A8693F; --clay-tint:#F6E8DC;
+  --ochre:#A97A2C; --brick:#A4473B;
+  --serif:"DM Serif Display", Georgia, serif;
+  --sans:"DM Sans", system-ui, -apple-system, sans-serif;
+  --r-cover:4px; --r-card:10px; --r-dialog:14px;
+  --lift:0 1px 2px rgba(37,39,33,.06), 0 8px 24px -12px rgba(37,39,33,.18);
+  --ease:cubic-bezier(.2,.7,.2,1);
+}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--paper);color:var(--ink);font:400 16px/1.55 var(--sans);overflow-x:hidden}
+.wrap{max-width:1200px;margin:0 auto;padding:0 16px}
+@media(min-width:720px){.wrap{padding:0 32px}}
+a{color:inherit}
+.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--sage);outline-offset:2px;border-radius:4px}
+
+/* nav */
+.nav{display:flex;align-items:center;justify-content:space-between;height:68px;border-bottom:1px solid var(--line)}
+.wordmark{font:400 28px/1 var(--serif);letter-spacing:-.01em;text-decoration:none}
+.wordmark i{color:var(--clay);font-style:normal}
+.nav ul{display:none;list-style:none;gap:28px;padding:0;font-size:15px;color:var(--ink-2)}
+.nav ul a{text-decoration:none}.nav ul a:hover{color:var(--ink)}
+@media(min-width:860px){.nav ul{display:flex}}
+.nav .actions{display:flex;gap:8px}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 20px;border-radius:999px;font:500 15px/1 var(--sans);border:1px solid transparent;cursor:pointer;text-decoration:none;transition:background .2s var(--ease),transform .12s var(--ease),border-color .2s}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--sage);color:#fff}.btn-primary:hover{background:var(--sage-deep)}
+.btn-secondary{background:transparent;border-color:var(--ink);color:var(--ink)}.btn-secondary:hover{background:var(--ink);color:var(--paper)}
+.btn-ghost{background:transparent;color:var(--ink)}.btn-ghost:hover{background:var(--paper-2)}
+.btn-danger{background:transparent;border-color:#E3C6C1;color:var(--brick)}.btn-danger:hover{background:#F6E6E3}
+.btn-sm{height:36px;padding:0 14px;font-size:14px}
+.btn-lg{height:52px;padding:0 26px;font-size:16px}
+.btn[disabled]{opacity:.45;pointer-events:none}
+
+/* hero */
+.hero{display:grid;gap:48px;padding:56px 0 72px;align-items:center}
+@media(min-width:960px){.hero{grid-template-columns:1.1fr 1fr;padding:96px 0 112px}}
+.kicker{font:600 12px/1.2 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2);display:flex;align-items:center;gap:12px}
+.kicker::after{content:"";height:1px;background:var(--line);flex:1;max-width:120px}
+.display{font:400 40px/1.05 var(--serif);letter-spacing:-.02em;margin:20px 0 20px}
+@media(min-width:720px){.display{font-size:64px;line-height:1.02}}
+.display em{color:var(--sage)}
+.lede{font-size:17px;line-height:1.6;color:var(--ink-2);max-width:34em}
+@media(min-width:720px){.lede{font-size:18px}}
+.hero .ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+
+/* shelf illustration */
+.shelf-scene{position:relative;padding:40px 8px 0}
+.shelf{display:flex;align-items:flex-end;gap:5px;height:300px;padding:0 12px;border-bottom:10px solid #CDBFA6;position:relative}
+.shelf::after{content:"";position:absolute;left:-8px;right:-8px;bottom:-16px;height:6px;background:#B9A988;border-radius:0 0 3px 3px}
+.hero>*{min-width:0}
+.spine{flex:0 0 auto;border-radius:2px 2px 0 0;display:flex;align-items:center;justify-content:center;font:400 14px/1 var(--serif);color:rgba(255,255,255,.92);box-shadow:inset -3px 0 0 rgba(0,0,0,.08),inset 2px 0 0 rgba(255,255,255,.08);padding:12px 0;white-space:nowrap;overflow:hidden;transition:transform .32s var(--ease)}
+.spine span{writing-mode:vertical-rl;transform:rotate(180deg)}
+.spine.dark-text{color:rgba(37,39,33,.8)}
+.spine.lean{transform:rotate(-8deg);transform-origin:bottom right;margin-left:26px}
+@media(hover:hover){.spine:not(.lean):hover{transform:translateY(-10px)}}
+@media(max-width:480px){.spine.hide-sm{display:none}}
+.gap{flex:1}
+.ticket{position:absolute;right:0;top:0;background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);padding:14px 16px;box-shadow:var(--lift);width:248px;font-size:13px;color:var(--ink-2)}
+.ticket b{display:block;font:400 17px/1.25 var(--serif);color:var(--ink);margin:2px 0 6px}
+.ticket .route{display:flex;align-items:center;gap:8px;color:var(--ink)}
+.ticket .route span{flex:1;height:1px;background:repeating-linear-gradient(90deg,var(--ink-3) 0 3px,transparent 3px 6px)}
+@media(max-width:480px){.ticket{position:relative;width:auto;margin-bottom:20px}.shelf-scene{padding-top:0}.shelf{height:240px}}
+
+/* sections */
+section.block{padding:72px 0;border-top:1px solid var(--line)}
+.h2{font:400 26px/1.2 var(--serif);margin:14px 0 8px}
+@media(min-width:720px){.h2{font-size:32px}}
+.sub{color:var(--ink-2);max-width:40em;margin-bottom:36px}
+
+/* swatches */
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.sw{border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden;background:var(--card);font-size:13px}
+.sw div{height:72px}
+.sw p{padding:10px 12px;line-height:1.35}.sw p span{color:var(--ink-2);display:block}
+.covers-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.covers-row i{width:28px;height:40px;border-radius:2px}
+
+/* type */
+.type-row{display:grid;gap:4px 24px;padding:18px 0;border-bottom:1px solid var(--line);align-items:baseline}
+@media(min-width:720px){.type-row{grid-template-columns:160px 1fr}}
+.type-row small{font-size:12px;color:var(--ink-2);letter-spacing:.04em}
+
+/* book cards */
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:28px 16px}
+@media(min-width:720px){.grid{grid-template-columns:repeat(3,1fr);gap:40px 24px}}
+@media(min-width:1040px){.grid{grid-template-columns:repeat(4,1fr)}}
+.card{text-decoration:none;display:block}
+.cover-frame{background:var(--paper-2);border-radius:var(--r-card);padding:22px 22px 0;display:flex;justify-content:center;aspect-ratio:4/5;overflow:hidden;align-items:flex-end;transition:background .2s}
+.cover{width:78%;aspect-ratio:2/3;border-radius:var(--r-cover) var(--r-cover) 0 0;position:relative;padding:14% 12% 0 18%;display:flex;flex-direction:column;box-shadow:0 -1px 0 rgba(255,255,255,.2) inset,6px 0 18px -10px rgba(0,0,0,.35);transform-origin:left bottom;transition:transform .32s var(--ease)}
+.cover::before{content:"";position:absolute;left:0;top:0;bottom:0;width:7%;background:rgba(0,0,0,.12);border-right:1px solid rgba(255,255,255,.12)}
+.cover h4{font:400 clamp(15px,2.2vw,22px)/1.08 var(--serif);color:#fff}
+.cover small{margin-top:auto;margin-bottom:12%;font:600 9px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.75)}
+.cover.light h4{color:var(--ink)}.cover.light small{color:var(--ink-2)}
+.cover .rule{width:28px;height:2px;background:currentColor;opacity:.5;margin:10px 0;color:#fff}
+.cover.light .rule{color:var(--ink)}
+@media(hover:hover){.card:hover .cover{transform:translateY(-3px) rotate(-1.5deg)}.card:hover .cover-frame{background:#EAE7DE}}
+.meta{padding-top:14px}
+.meta-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.book-title{font:400 17px/1.25 var(--serif)}
+@media(min-width:720px){.book-title{font-size:18px}}
+.author{font-size:14px;color:var(--ink-2);margin-top:2px}
+.exlibris{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:13px;color:var(--ink-2);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.exlibris em{font-family:var(--serif);font-style:italic;color:var(--ink);font-size:14px}
+.dot{width:3px;height:3px;border-radius:50%;background:var(--ink-3)}
+
+/* credit chip */
+.credit{display:inline-flex;align-items:center;gap:5px;font:600 15px/1 var(--sans);font-variant-numeric:tabular-nums;white-space:nowrap}
+.credit svg{width:9px;height:13px;fill:var(--clay)}
+.credit.lg{font-size:28px;gap:8px}.credit.lg svg{width:14px;height:20px}
+
+/* condition */
+.cond{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:var(--ink-2)}
+.cond .bars{display:flex;gap:2px}
+.cond .bars i{width:10px;height:4px;border-radius:2px;background:var(--line)}
+.cond .bars i.on{background:var(--sage)}
+
+/* controls */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);padding:24px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.stack>*+*{margin-top:24px}
+.label{display:block;font:500 14px/1.3 var(--sans);margin-bottom:8px}
+.hint{font-size:13px;color:var(--ink-2);margin-top:6px}
+.field{width:100%;height:48px;border-radius:var(--r-card);border:1px solid var(--line);background:var(--paper);padding:0 14px;font:400 16px var(--sans);color:var(--ink);transition:border-color .2s,background .2s}
+.field:hover{border-color:#D6D2C6}.field:focus{outline:none;border-color:var(--sage);background:#fff;box-shadow:0 0 0 3px var(--sage-tint)}
+.field.err{border-color:var(--brick)}.errtxt{color:var(--brick);font-size:13px;margin-top:6px}
+.search{position:relative}.search svg{position:absolute;left:16px;top:50%;transform:translateY(-50%);width:18px;height:18px;stroke:var(--ink-2)}
+.search .field{padding-left:44px;height:52px;border-radius:999px;background:#fff}
+.chip{height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font:500 14px var(--sans);color:var(--ink);cursor:pointer;transition:all .2s}
+.chip:hover{border-color:var(--ink-3)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.pill{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;font:600 12px/1 var(--sans)}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.p-req{background:var(--clay-tint);color:var(--clay-deep)}
+.p-coord{background:var(--sage-tint);color:var(--sage)}
+.p-ready{background:var(--sage);color:#fff}
+.p-confirm{background:#F3E9D3;color:var(--ochre)}
+.p-done{background:var(--ink);color:var(--paper)}
+.p-off{background:var(--paper-2);color:var(--ink-2)}
+.p-dispute{background:#F4E3E0;color:var(--brick)}
+.two{display:grid;gap:20px}
+@media(min-width:900px){.two{grid-template-columns:1fr 1fr}}
+
+/* valuation */
+.val-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.val-facts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0;padding:16px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:14px}
+.val-facts dt{color:var(--ink-2)}.val-facts dd{font-weight:500;margin-top:2px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:2px;background:linear-gradient(var(--sage),var(--sage)) 0/var(--p,50%) 100% no-repeat,var(--line);margin:16px 0 8px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:#fff;border:2px solid var(--sage);box-shadow:var(--lift);cursor:grab}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:2px solid var(--sage);cursor:grab}
+.range-ends{display:flex;justify-content:space-between;font-size:13px;color:var(--ink-2)}
+.note{font-size:13px;color:var(--ink-2);margin-top:14px}
+
+/* wallet */
+.wallet-top{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden;background:#fff}
+.wallet-top>div{padding:18px}
+.wallet-top>div+div{border-left:1px solid var(--line)}
+.wallet-top .k{font-size:13px;color:var(--ink-2)}
+.wallet-top .held{background:var(--clay-tint)}
+.ledger{list-style:none;padding:0;margin-top:8px}
+.ledger li{display:flex;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--line);font-size:14px}
+.ledger .what{color:var(--ink)}.ledger .what em{font-family:var(--serif);font-style:normal;font-size:15px}
+.ledger .when{display:block;color:var(--ink-2);font-size:12px;margin-top:2px}
+.plus{color:var(--sage);font-weight:600}.minus{color:var(--ink);font-weight:600}
+
+/* timeline */
+.timeline{list-style:none;padding:0;position:relative}
+.timeline li{position:relative;padding:0 0 22px 30px;font-size:14px}
+.timeline li::before{content:"";position:absolute;left:7px;top:18px;bottom:0;width:1px;background:var(--line)}
+.timeline li:last-child::before{display:none}
+.timeline li i{position:absolute;left:0;top:3px;width:15px;height:15px;border-radius:50%;border:1.5px solid var(--line);background:var(--paper)}
+.timeline li.done i{background:var(--sage);border-color:var(--sage)}
+.timeline li.now i{border-color:var(--sage);box-shadow:0 0 0 4px var(--sage-tint)}
+.timeline li b{font-weight:500;display:block}.timeline li span{color:var(--ink-2);font-size:13px}
+
+/* empty */
+.empty{text-align:center;padding:48px 24px;border:1px dashed #D9D5CA;border-radius:var(--r-card)}
+.mini-shelf{display:inline-flex;align-items:flex-end;gap:3px;height:56px;border-bottom:3px solid #CDBFA6;padding:0 8px;margin-bottom:20px}
+.mini-shelf i{width:10px;border-radius:1px 1px 0 0}
+.empty h3{font:400 22px/1.25 var(--serif);max-width:18em;margin:0 auto 8px}
+.empty p{color:var(--ink-2);font-size:14px;margin-bottom:20px}
+
+/* skeleton */
+.sk{background:linear-gradient(90deg,var(--paper-2) 0,#F6F4EE 50%,var(--paper-2) 100%) 0/200% 100%;animation:sh 1.4s linear infinite;border-radius:6px}
+@keyframes sh{to{background-position:-200% 0}}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;background:var(--ink);color:var(--paper);padding:14px 18px;border-radius:12px;font-size:14px;display:flex;gap:10px;align-items:center;box-shadow:var(--lift);transition:all .2s var(--ease);pointer-events:none;width:max-content;max-width:calc(100vw - 32px);z-index:10}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast svg{width:16px;height:16px;stroke:var(--clay);flex:none}
+
+/* phone */
+.phone{width:300px;max-width:100%;margin:0 auto;border:1px solid var(--line);border-radius:36px;background:var(--paper);padding:14px 0 0;overflow:hidden;box-shadow:var(--lift);position:relative}
+.phone .in{padding:8px 16px 0;height:520px;overflow:hidden}
+.phone .bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.phone .wordmark{font-size:22px}
+.phone .ph-title{font:400 26px/1.1 var(--serif);margin:6px 0 14px}
+.phone .chips{display:flex;gap:6px;overflow:hidden;margin:12px 0 18px}
+.phone .chips .chip{height:30px;font-size:12px;padding:0 10px;flex:none}
+.phone .grid{gap:18px 12px;grid-template-columns:1fr 1fr}
+.phone .cover-frame{padding:12px 12px 0}
+.phone .book-title{font-size:14px}.phone .author{font-size:12px}.phone .credit{font-size:13px}
+.bnav{display:flex;justify-content:space-around;align-items:center;border-top:1px solid var(--line);background:#fff;height:64px;font-size:10px;color:var(--ink-2)}
+.bnav a{display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;min-width:44px}
+.bnav svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.6}
+.bnav .on{color:var(--sage)}
+.bnav .add{width:44px;height:44px;border-radius:50%;background:var(--sage);color:#fff;justify-content:center}
+.bnav .add svg{stroke:#fff}
+
+footer{border-top:1px solid var(--line);padding:40px 0 56px;color:var(--ink-2);font-size:14px}
+footer .row{gap:20px 28px}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{transition-duration:.01ms!important;animation:none!important}
+  .card:hover .cover,.spine:hover{transform:none!important}
+  .spine.lean:hover{transform:rotate(172deg) translateX(-10px)!important}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="bm" viewBox="0 0 10 14"><path d="M0 0h10v14L5 10.2 0 14z"/></symbol>
+</svg>
+
+<header class="wrap nav">
+  <a class="wordmark" href="#">Shelfy<i>.</i></a>
+  <ul><li><a href="#">Discover</a></li><li><a href="#">How it works</a></li><li><a href="#">Community</a></li></ul>
+  <div class="actions"><a class="btn btn-ghost btn-sm" href="#">Log in</a><a class="btn btn-primary btn-sm" href="#">Join Shelfy</a></div>
+</header>
+
+<main class="wrap">
+
+  <div class="hero">
+    <div>
+      <p class="kicker">A reading community</p>
+      <h1 class="display">A book shouldn't end on your shelf. It should find its <em>next reader.</em></h1>
+      <p class="lede">Give your old reads a new home. Discover books from readers around you, exchange stories, and keep your next chapter going.</p>
+      <div class="ctas"><a class="btn btn-primary btn-lg" href="#">Explore Books</a><a class="btn btn-secondary btn-lg" href="#">List a Book</a></div>
+    </div>
+    <div class="shelf-scene" aria-hidden="true">
+      <div class="ticket">
+        Just exchanged
+        <b>The Psychology of Money</b>
+        <div class="route">Koramangala <span></span> Indiranagar</div>
+      </div>
+      <div class="shelf">
+        <div class="spine" style="width:34px;height:210px;background:#526B55"><span>Deep Work</span></div>
+        <div class="spine" style="width:44px;height:250px;background:#2F332C"><span>Norwegian Wood</span></div>
+        <div class="spine dark-text hide-sm" style="width:30px;height:190px;background:#E9E2D3"><span>Sapiens</span></div>
+        <div class="spine" style="width:38px;height:232px;background:#6E3B36"><span>The Alchemist</span></div>
+        <div class="spine" style="width:28px;height:176px;background:#C89B4A"><span>Ikigai</span></div>
+        <div class="spine lean" style="width:40px;height:220px;background:#C98F6B"><span>Atomic Habits</span></div>
+        <div class="gap"></div>
+        <div class="spine hide-sm" style="width:32px;height:200px;background:#4E5D63"><span>Educated</span></div>
+        <div class="spine dark-text" style="width:36px;height:222px;background:#C9A39A"><span>Circe</span></div>
+        <div class="spine hide-sm" style="width:26px;height:168px;background:#7C8A5C"><span>Siddhartha</span></div>
+      </div>
+    </div>
+  </div>
+
+  <section class="block">
+    <p class="kicker">No. 01 — Colour</p>
+    <h2 class="h2">Paper, ink, sage, and a little clay.</h2>
+    <p class="sub">Warm neutrals carry the page. Sage marks every action. Clay is used only for the credit mark and small moments of warmth, never for text.</p>
+    <div class="swatches">
+      <div class="sw"><div style="background:#F8F7F3"></div><p>Paper<span>#F8F7F3</span></p></div>
+      <div class="sw"><div style="background:#F0EEE7"></div><p>Paper 2<span>#F0EEE7</span></p></div>
+      <div class="sw"><div style="background:#252721"></div><p>Ink<span>#252721</span></p></div>
+      <div class="sw"><div style="background:#6E6E64"></div><p>Ink 2<span>#6E6E64 (AA)</span></p></div>
+      <div class="sw"><div style="background:#526B55"></div><p>Sage<span>#526B55</span></p></div>
+      <div class="sw"><div style="background:#DDA77B"></div><p>Clay<span>#DDA77B</span></p></div>
+      <div class="sw"><div style="background:#E7E4DC"></div><p>Line<span>#E7E4DC</span></p></div>
+      <div class="sw"><div style="background:#A4473B"></div><p>Brick<span>#A4473B</span></p></div>
+    </div>
+    <div class="covers-row" aria-label="Cover palette">
+      <i style="background:#526B55"></i><i style="background:#C98F6B"></i><i style="background:#2F332C"></i><i style="background:#6E3B36"></i><i style="background:#C89B4A"></i><i style="background:#4E5D63"></i><i style="background:#C9A39A"></i><i style="background:#7C8A5C"></i><i style="background:#E9E2D3"></i>
+    </div>
+  </section>
+
+  <section class="block">
+    <p class="kicker">No. 02 — Type</p>
+    <h2 class="h2">Serif for stories, sans for everything else.</h2>
+    <p class="sub">Any book title, anywhere in the product, is set in DM Serif Display. Controls, labels, and numbers use DM Sans.</p>
+    <div class="type-row"><small>Display · 64</small><div style="font:400 clamp(36px,6vw,64px)/1.02 var(--serif);letter-spacing:-.02em">Good stories deserve <em style="color:var(--sage)">to travel.</em></div></div>
+    <div class="type-row"><small>H2 · 32</small><div style="font:400 32px/1.15 var(--serif)">Your next favourite book might be on someone's shelf.</div></div>
+    <div class="type-row"><small>Book title · 18</small><div class="book-title">The Psychology of Money</div></div>
+    <div class="type-row"><small>Body · 16</small><div>Read more. Spend less. Share stories. One reader's old favourite is another reader's next obsession.</div></div>
+    <div class="type-row"><small>Kicker · 12</small><div class="kicker" style="margin:0">Recently listed near you</div></div>
+  </section>
+
+  <section class="block">
+    <p class="kicker">No. 03 — Books</p>
+    <h2 class="h2">Recently shelved near you</h2>
+    <p class="sub">When there's no photo, the book gets a typographic cover. Cards credit the person giving the book: <em>from Aanya's shelf</em>, never "seller".</p>
+    <div class="grid">
+      <a class="card" href="#">
+        <div class="cover-frame"><div class="cover" style="background:#C98F6B"><h4>Atomic Habits</h4><span class="rule"></span><small>James Clear</small></div></div>
+        <div class="meta">
+          <div class="meta-top"><div><div class="book-title">Atomic Habits</div><div class="author">James Clear</div></div><span class="credit"><svg><use href="#bm"/></svg>300</span></div>
+          <div class="cond"><span class="bars"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span>Very Good</div>
+          <div class="exlibris">From <em>Aanya's</em> shelf <span class="dot"></span> Koramangala <span class="dot"></span> ~2 km</div>
+        </div>
+      </a>
+      <a class="card" href="#">
+        <div class="cover-frame"><div class="cover" style="background:#526B55"><h4>Deep Work</h4><span class="rule"></span><small>Cal Newport</small></div></div>
+        <div class="meta">
+          <div class="meta-top"><div><div class="book-title">Deep Work</div><div class="author">Cal Newport</div></div><span class="credit"><svg><use href="#bm"/></svg>250</span></div>
+          <div class="cond"><span class="bars"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span>Good</div>
+          <div class="exlibris">From <em>Rohan's</em> shelf <span class="dot"></span> HSR Layout <span class="dot"></span> ~5 km</div>
+        </div>
+      </a>
+      <a class="card" href="#">
+        <div class="cover-frame"><div class="cover light" style="background:#E9E2D3"><h4>The Psychology of Money</h4><span class="rule"></span><small>Morgan Housel</small></div></div>
+        <div class="meta">
+          <div class="meta-top"><div><div class="book-title">The Psychology of Money</div><div class="author">Morgan Housel</div></div><span class="credit"><svg><use href="#bm"/></svg>220</span></div>
+          <div class="cond"><span class="bars"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span>Like New</div>
+          <div class="exlibris">From <em>Meera's</em> shelf <span class="dot"></span> Indiranagar <span class="dot"></span> ~4 km</div>
+        </div>
+      </a>
+      <a class="card" href="#">
+        <div class="cover-frame"><div class="cover" style="background:#6E3B36"><h4>Norwegian Wood</h4><span class="rule"></span><small>Haruki Murakami</small></div></div>
+        <div class="meta">
+          <div class="meta-top"><div><div class="book-title">Norwegian Wood</div><div class="author">Haruki Murakami</div></div><span class="credit"><svg><use href="#bm"/></svg>280</span></div>
+          <div class="cond"><span class="bars"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span>Acceptable</div>
+          <div class="exlibris">From <em>Kabir's</em> shelf <span class="dot"></span> Pune <span class="dot"></span> Ships</div>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <section class="block">
+    <p class="kicker">No. 04 — Controls</p>
+    <h2 class="h2">Quiet controls, clear hierarchy.</h2>
+    <p class="sub">There's one primary action per view. Pills are reserved for chips and buttons; cards keep modest corners.</p>
+    <div class="two">
+      <div class="panel stack">
+        <div class="row"><button class="btn btn-primary">Request this book</button><button class="btn btn-secondary">Add to wishlist</button><button class="btn btn-ghost">Cancel</button></div>
+        <div class="row"><button class="btn btn-danger btn-sm">Cancel exchange</button><button class="btn btn-primary btn-sm" disabled>Publishing…</button></div>
+        <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="field" placeholder="Search by title, author or category" aria-label="Search books"></div>
+        <div class="row" role="group" aria-label="Categories">
+          <button class="chip" aria-pressed="true">All</button><button class="chip" aria-pressed="false">Fiction</button><button class="chip" aria-pressed="false">Self-help</button><button class="chip" aria-pressed="false">Programming</button><button class="chip" aria-pressed="false">Competitive Exams</button>
+        </div>
+      </div>
+      <div class="panel stack">
+        <div><label class="label" for="t">Book title</label><input id="t" class="field" value="Atomic Habits"></div>
+        <div><label class="label" for="m">Original price (MRP)</label><input id="m" class="field err" value="₹12" aria-describedby="m-e"><p class="errtxt" id="m-e">MRP should be between ₹50 and ₹10,000.</p></div>
+        <div>
+          <span class="label">Exchange status</span>
+          <div class="row"><span class="pill p-req">Requested</span><span class="pill p-coord">Coordinating</span><span class="pill p-ready">Ready to exchange</span><span class="pill p-confirm">Confirm handover</span><span class="pill p-done">Completed</span><span class="pill p-off">Cancelled</span><span class="pill p-dispute">Under review</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <p class="kicker">No. 05 — Moments</p>
+    <h2 class="h2">The screens where trust is earned.</h2>
+    <p class="sub">The valuation, the wallet, and the exchange are spelled out plainly so readers always know what will happen to their credits.</p>
+    <div class="two">
+      <div class="panel">
+        <div class="val-head">
+          <div><p class="kicker" style="margin-bottom:8px">Step 5 of 6 · Value</p><div class="book-title" style="font-size:22px">Atomic Habits</div></div>
+          <span class="credit lg"><svg><use href="#bm"/></svg><span id="vv">300</span></span>
+        </div>
+        <dl class="val-facts"><div><dt>Original price</dt><dd class="num">₹599</dd></div><div><dt>Condition</dt><dd>Very Good</dd></div><div><dt>Suggested value</dt><dd class="num">300 credits</dd></div><div><dt>You can choose</dt><dd class="num">270 – 330</dd></div></dl>
+        <label class="label" for="r">Adjust your listing value</label>
+        <input id="r" type="range" min="270" max="330" step="10" value="300" aria-valuetext="300 credits">
+        <div class="range-ends num"><span>270</span><span>Suggested 300</span><span>330</span></div>
+        <p class="note">Suggested value based on the book's original price and condition. It isn't a market price.</p>
+      </div>
+
+      <div class="panel">
+        <div class="wallet-top">
+          <div><div class="k">Available</div><div class="credit lg" style="margin-top:6px"><svg><use href="#bm"/></svg>50</div></div>
+          <div class="held"><div class="k">Held for requests</div><div class="credit lg" style="margin-top:6px"><svg><use href="#bm"/></svg>220</div></div>
+        </div>
+        <ul class="ledger">
+          <li><span class="what">Book given: <em>Atomic Habits</em><span class="when">12 Nov · Exchange SHX-7K2Q9</span></span><span class="plus num">+300</span></li>
+          <li><span class="what">Book received: <em>Deep Work</em><span class="when">18 Nov · Exchange SHX-4M8RT</span></span><span class="minus num">−250</span></li>
+          <li><span class="what">Held for: <em>The Psychology of Money</em><span class="when">25 Nov · returns if it doesn't go ahead</span></span><span class="num" style="color:var(--clay-deep);font-weight:600">220 held</span></li>
+        </ul>
+        <button class="btn btn-ghost btn-sm" style="margin-top:12px" disabled>Buy credits · Coming soon</button>
+      </div>
+
+      <div class="panel">
+        <div class="row" style="justify-content:space-between;margin-bottom:20px"><div><div class="book-title">The Psychology of Money</div><div class="author">with Meera · Local meetup</div></div><span class="pill p-ready">Ready to exchange</span></div>
+        <ol class="timeline">
+          <li class="done"><i></i><b>Requested</b><span>220 credits held · 25 Nov</span></li>
+          <li class="done"><i></i><b>Accepted by Meera</b><span>Chat opened · 25 Nov</span></li>
+          <li class="done"><i></i><b>Meetup agreed</b><span>Third Wave Coffee, 100 Ft Rd · Sat 30 Nov, 5:00 pm</span></li>
+          <li class="now"><i></i><b>Confirm handover</b><span>Both of you confirm once the book changes hands</span></li>
+          <li><i></i><b>Completed</b><span>Credits move to Meera</span></li>
+        </ol>
+        <button class="btn btn-primary" id="confirm">I've received the book</button>
+      </div>
+
+      <div class="empty">
+        <div class="mini-shelf" aria-hidden="true"><i style="height:34px;background:#526B55"></i><i style="height:44px;background:#C98F6B"></i><i style="height:28px;background:#E9E2D3"></i></div>
+        <h3>Your shelf looks a little quiet. Give a book its next home.</h3>
+        <p>Most readers list their first book in under two minutes.</p>
+        <button class="btn btn-primary">List a book</button>
+        <div style="display:grid;gap:8px;margin:28px auto 0;max-width:220px" aria-label="Loading example">
+          <div class="sk" style="height:120px"></div><div class="sk" style="height:12px;width:70%"></div><div class="sk" style="height:12px;width:40%"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <p class="kicker">No. 06 — Mobile</p>
+    <h2 class="h2">Designed for the phone first.</h2>
+    <p class="sub">A two-column book grid, swipeable category chips, and a bottom nav with "List a book" at its centre, the action the community depends on.</p>
+    <div class="phone">
+      <div class="in">
+        <div class="bar"><span class="wordmark">Shelfy<i style="color:var(--clay);font-style:normal">.</i></span><span class="credit"><svg><use href="#bm"/></svg>50</span></div>
+        <div class="ph-title">Find your next read</div>
+        <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="field" placeholder="Title, author…" aria-label="Search" style="height:44px"></div>
+        <div class="chips"><button class="chip" aria-pressed="true">Near you</button><button class="chip" aria-pressed="false">Fiction</button><button class="chip" aria-pressed="false">Self-help</button><button class="chip" aria-pressed="false">Business</button></div>
+        <div class="grid">
+          <div class="card"><div class="cover-frame"><div class="cover" style="background:#2F332C"><h4 style="font-size:13px">Sapiens</h4><small>Y. N. Harari</small></div></div><div class="meta"><div class="book-title">Sapiens</div><div class="row" style="justify-content:space-between;margin-top:4px"><span class="author">~3 km</span><span class="credit"><svg><use href="#bm"/></svg>260</span></div></div></div>
+          <div class="card"><div class="cover-frame"><div class="cover" style="background:#C89B4A"><h4 style="font-size:13px">Ikigai</h4><small>H. García</small></div></div><div class="meta"><div class="book-title">Ikigai</div><div class="row" style="justify-content:space-between;margin-top:4px"><span class="author">~1 km</span><span class="credit"><svg><use href="#bm"/></svg>160</span></div></div></div>
+        </div>
+      </div>
+      <nav class="bnav" aria-label="Primary">
+        <a class="on" href="#"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Discover</a>
+        <a href="#"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>Wishlist</a>
+        <a class="add" href="#" aria-label="List a book"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></a>
+        <a href="#"><svg viewBox="0 0 24 24"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg>Exchanges</a>
+        <a href="#"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Profile</a>
+      </nav>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="row"><span class="wordmark" style="font-size:22px">Shelfy<i style="color:var(--clay);font-style:normal">.</i></span><a href="#">About</a><a href="#">How it works</a><a href="#">Explore books</a><a href="#">Community guidelines</a><a href="#">Terms</a><a href="#">Privacy</a><a href="#">Contact</a></div>
+    <p style="margin-top:16px">Design preview: development sample content, not real community activity.</p>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="m5 12 5 5L20 7"/></svg><span>Thanks! We've let Meera know. The exchange completes once they confirm too.</span></div>
+
+<script>
+  const r = document.getElementById('r'), vv = document.getElementById('vv');
+  const paint = () => { const p = (r.value - r.min) / (r.max - r.min) * 100; r.style.setProperty('--p', p + '%'); vv.textContent = r.value; r.setAttribute('aria-valuetext', r.value + ' credits'); };
+  r.addEventListener('input', paint); paint();
+  const t = document.getElementById('toast'); let h;
+  document.getElementById('confirm').addEventListener('click', () => { t.classList.add('show'); clearTimeout(h); h = setTimeout(() => t.classList.remove('show'), 3200); });
+  document.querySelectorAll('[role=group] .chip, .chips .chip').forEach(c => c.addEventListener('click', () => {
+    c.parentElement.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', 'false')); c.setAttribute('aria-pressed', 'true');
+  }));
+</script>
+</body>
+</html>

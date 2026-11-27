@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "crons": [
+    { "path": "/api/cron/expire-exchanges", "schedule": "0 * * * *" },
+    { "path": "/api/cron/auto-complete", "schedule": "15 * * * *" },
+    { "path": "/api/cron/cleanup-uploads", "schedule": "30 * * * *" }
+  ]
+}
