@@ -42,7 +42,7 @@ Nothing else can reach the database.
 
 ## Phase 3: Database (RDS → Create database)
 
-- Engine **PostgreSQL 16 or 17** (both tested), template **Production** or **Free tier** (Dev/Test if cost matters).
+- Engine **PostgreSQL 16, 17 or 18** (all tested), template **Production** or **Free tier** (Dev/Test if cost matters).
 - Deployment: Single-AZ to start (Multi-AZ doubles the cost; switch later if needed).
 - Identifier `shelfy-db`, master username `shelfy`, a strong password (save it in a password manager).
 - Instance `db.t4g.micro` (or `db.t4g.small` for more headroom). Storage gp3, 20 GB, autoscaling on (max 100 GB).

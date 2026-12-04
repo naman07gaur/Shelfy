@@ -54,8 +54,10 @@ CMD ["pnpm", "db:deploy"]
 # ---- builder: next build with production settings mounted as a secret -----------------------
 FROM deps AS builder
 COPY . .
+# public/ may be empty, and git doesn't keep empty folders, so make sure it exists.
 RUN --mount=type=secret,id=appenv,target=/app/.env.production.local,required=true \
-    pnpm build \
+    mkdir -p public \
+ && pnpm build \
  # Next copies env files into the standalone output; make sure no secret reaches the image.
  && rm -f .next/standalone/.env*
 
