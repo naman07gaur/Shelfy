@@ -12,10 +12,18 @@ ARG NODE_IMAGE=node:22-bookworm-slim
 
 # ---- base: Node 22, pnpm, and the Amazon RDS CA bundle --------------------------------------
 FROM ${NODE_IMAGE} AS base
+# Keep PNPM_VERSION in sync with "packageManager" in package.json.
+ARG PNPM_VERSION=10.11.0
 ENV NEXT_TELEMETRY_DISABLED=1 \
     PNPM_HOME=/pnpm \
-    PATH=/pnpm:$PATH
-RUN corepack enable
+    PATH=/pnpm:$PATH \
+    COREPACK_HOME=/opt/corepack \
+    COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+# Download pnpm once, into a shared folder readable by the unprivileged "node" user
+# (otherwise every `pnpm` call as that user asks to download it again).
+RUN corepack enable \
+ && corepack prepare "pnpm@${PNPM_VERSION}" --activate \
+ && chmod -R a+rX /opt/corepack
 # RDS certificates aren't in Node's default trust store; this lets `sslmode=verify-full` work.
 # (Its own folder: ADD --chmod would also apply 644 to any parent directories it creates.)
 ADD https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem /opt/rds/global-bundle.pem
@@ -25,6 +33,10 @@ WORKDIR /app
 
 # ---- deps: install once (cached until the lockfile changes) and generate the Prisma client ---
 FROM base AS deps
+# Prisma's migration engine needs OpenSSL (the slim image doesn't ship it).
+RUN apt-get update -y \
+ && apt-get install -y --no-install-recommends openssl \
+ && rm -rf /var/lib/apt/lists/*
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml prisma.config.ts ./
 COPY prisma/schema.prisma ./prisma/schema.prisma
 # prisma.config.ts requires DATABASE_URL to be set even for `prisma generate`; nothing connects.
