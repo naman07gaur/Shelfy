@@ -1,0 +1,23 @@
+# Keep the build context small and secret-free.
+.git
+.next
+node_modules
+src/generated
+coverage
+test-results
+playwright-report
+storage
+storage-e2e
+storage-test
+tests
+design
+*.tsbuildinfo
+.DS_Store
+.vscode
+.idea
+
+# Never send env files into the image; production settings are mounted as a build secret.
+.env
+.env.*
+!.env.example
+!.env.production.example

@@ -51,9 +51,20 @@ const schema = z
   })
   .superRefine((v, ctx) => {
     if (v.STORAGE_DRIVER === "s3") {
-      for (const key of ["S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY"] as const)
-        if (!v[key])
-          ctx.addIssue({ code: "custom", path: [key], message: "Required when STORAGE_DRIVER=s3" });
+      if (!v.S3_BUCKET)
+        ctx.addIssue({
+          code: "custom",
+          path: ["S3_BUCKET"],
+          message: "Required when STORAGE_DRIVER=s3",
+        });
+      // Keys are optional: without them the AWS SDK uses its default chain (e.g. an EC2
+      // instance role). Setting only one of the pair is always a mistake.
+      if (!v.S3_ACCESS_KEY_ID !== !v.S3_SECRET_ACCESS_KEY)
+        ctx.addIssue({
+          code: "custom",
+          path: [v.S3_ACCESS_KEY_ID ? "S3_SECRET_ACCESS_KEY" : "S3_ACCESS_KEY_ID"],
+          message: "Set both S3 keys, or neither to use the instance role",
+        });
     }
     if (v.NODE_ENV !== "production") return;
     if (!v.BETTER_AUTH_SECRET)

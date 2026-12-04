@@ -1,0 +1,60 @@
+# Production stack for one EC2 server (the database is Amazon RDS, photos are in S3).
+# Always run through scripts/deploy.sh or scripts/prod.sh, which pass --env-file .env.production.
+#
+#   nginx on the host (:80/:443, certbot)  ──▶  app 127.0.0.1:3000 (Next.js)  ──▶  RDS / S3 / SES
+#   (nginx config: docker/nginx/shelfy.conf)
+#   cron             hourly calls to /api/cron/* on the app
+#   tools            one-off: migrations, seed, admin:grant, wallet:reconcile (profile "tools")
+
+name: shelfy-prod
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
+services:
+  app:
+    image: shelfy-app:${APP_TAG:-latest}
+    build:
+      context: .
+      target: runner
+      # The build prerenders pages from the database: it needs the production settings
+      # (mounted as a secret, never stored in the image) and network access to RDS.
+      network: host
+      secrets:
+        - appenv
+    env_file: .env.production
+    restart: unless-stopped
+    ports:
+      # Only reachable from this server (nginx); never expose 3000 publicly.
+      - "127.0.0.1:3000:3000"
+    logging: *logging
+
+  cron:
+    image: shelfy-app:${APP_TAG:-latest}
+    command: ["node", "docker/cron.mjs"]
+    healthcheck:
+      disable: true # the image's check probes the web server, which this container doesn't run
+    environment:
+      CRON_TARGET: http://app:3000
+      CRON_SECRET: ${CRON_SECRET:?CRON_SECRET must be set in .env.production}
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+    logging: *logging
+
+  tools:
+    profiles: ["tools"]
+    image: shelfy-tools:${APP_TAG:-latest}
+    build:
+      context: .
+      target: tools
+    env_file: .env.production
+    logging: *logging
+
+secrets:
+  appenv:
+    file: ./.env.production

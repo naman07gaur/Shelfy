@@ -15,8 +15,8 @@ function create(): StorageAdapter {
       bucket: env.S3_BUCKET!,
       region: env.S3_REGION,
       endpoint: env.S3_ENDPOINT,
-      accessKeyId: env.S3_ACCESS_KEY_ID!,
-      secretAccessKey: env.S3_SECRET_ACCESS_KEY!,
+      accessKeyId: env.S3_ACCESS_KEY_ID,
+      secretAccessKey: env.S3_SECRET_ACCESS_KEY,
       forcePathStyle: env.S3_FORCE_PATH_STYLE,
       publicUrl: env.STORAGE_PUBLIC_URL,
     });

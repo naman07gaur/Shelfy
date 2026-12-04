@@ -1,5 +1,8 @@
 # Shelfy — Deployment & Operations
 
+> **Deploying on AWS with Docker?** Follow [DEPLOY_AWS.md](DEPLOY_AWS.md) step by step. This page is
+> the general reference (settings, crons, monitoring, money integrity, security).
+
 Shelfy is one Next.js app plus one PostgreSQL database, an SMTP account for auth email,
 and (recommended) an S3-compatible bucket for photos. Any Node 22 host works; the notes
 below use **Vercel + Neon (or Supabase) Postgres + Cloudflare R2 + Resend** as the example.
@@ -14,7 +17,7 @@ below use **Vercel + Neon (or Supabase) Postgres + Cloudflare R2 + Resend** as t
 | ☐ | `APP_URL` | Exact public origin, `https://…` (enables HSTS + `upgrade-insecure-requests`) |
 | ☐ | `BETTER_AUTH_SECRET` | `openssl rand -base64 32`; the app refuses to start in production without it |
 | ☐ | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` / `SMTP_SECURE` / `EMAIL_FROM` | e.g. Resend SMTP: `smtp.resend.com`, port 465, `SMTP_SECURE=true`, user `resend`, password = API key. Verify the sending domain (SPF/DKIM) |
-| ☐ | `STORAGE_DRIVER=s3` + `S3_*` | Local disk does **not** survive redeploys on serverless hosts. R2: `S3_ENDPOINT=https://<account>.r2.cloudflarestorage.com`, `S3_REGION=auto` |
+| ☐ | `STORAGE_DRIVER=s3` + `S3_*` | On AWS leave the keys empty to use the EC2 instance role. Local disk does **not** survive redeploys on serverless hosts. R2: `S3_ENDPOINT=https://<account>.r2.cloudflarestorage.com`, `S3_REGION=auto` |
 | ☐ | `STORAGE_PUBLIC_URL` (optional) | Public bucket/CDN origin for photos; also added to the CSP `img-src` automatically. Without it photos are served through `/media/*` |
 | ☐ | `CRON_SECRET` | `openssl rand -hex 24`. Vercel sends it automatically to the crons in `vercel.json` |
 | ☐ | `SHOW_DEMO_CONTENT=false` | Read at **build** time; rebuild after changing it |

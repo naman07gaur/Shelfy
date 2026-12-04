@@ -11,8 +11,9 @@ export type S3Options = {
   bucket: string;
   region: string;
   endpoint?: string;
-  accessKeyId: string;
-  secretAccessKey: string;
+  /** Omit both to use the AWS SDK's default credential chain (EC2 instance role, env, ...). */
+  accessKeyId?: string;
+  secretAccessKey?: string;
   forcePathStyle?: boolean;
   publicUrl?: string;
 };
@@ -28,7 +29,10 @@ export class S3Storage implements StorageAdapter {
       region: opts.region,
       endpoint: opts.endpoint,
       forcePathStyle: opts.forcePathStyle,
-      credentials: { accessKeyId: opts.accessKeyId, secretAccessKey: opts.secretAccessKey },
+      credentials:
+        opts.accessKeyId && opts.secretAccessKey
+          ? { accessKeyId: opts.accessKeyId, secretAccessKey: opts.secretAccessKey }
+          : undefined,
     });
   }
 

@@ -4,7 +4,7 @@
 
 Shelfy is a community book-circulation platform. Readers list books they've finished, earn credits when another reader gets them, and spend those credits on their next read. They can also swap books directly with someone who wants theirs.
 
-**Status:** V1 complete (Phases 0–9). All 17 success criteria from the brief pass end-to-end against a production build. Deploying: see [DEPLOYMENT](docs/DEPLOYMENT.md).
+**Status:** V1 complete (Phases 0–9). All 17 success criteria from the brief pass end-to-end against a production build. Deploying: on AWS (EC2 + RDS + S3 + SES, Docker) see [DEPLOY_AWS](docs/DEPLOY_AWS.md); general checklist in [DEPLOYMENT](docs/DEPLOYMENT.md).
 
 ## Getting started
 
@@ -72,5 +72,6 @@ docs/              product + engineering docs
 | [DESIGN_SYSTEM](docs/DESIGN_SYSTEM.md)                   | Tokens, type, components, motion, voice                          |
 | [DEVELOPMENT_ROADMAP](docs/DEVELOPMENT_ROADMAP.md)       | Phases 1–9 with exit criteria and tests                          |
 | [DEPLOYMENT](docs/DEPLOYMENT.md)                         | Production checklist, crons, monitoring, security posture        |
+| [DEPLOY_AWS](docs/DEPLOY_AWS.md)                         | Step-by-step AWS deployment with Docker (EC2 + RDS + S3 + SES)   |
 | [PERFORMANCE](docs/PERFORMANCE.md)                       | Query plans, Lighthouse, quality sweep results                   |
 | [Design preview](design/preview.html)                    | Phase 0 static design sample                                     |
