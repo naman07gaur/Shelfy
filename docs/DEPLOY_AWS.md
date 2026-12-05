@@ -153,10 +153,10 @@ psql "$(grep ^DATABASE_URL .env.production | cut -d'"' -f2 | sed 's/verify-full/
 
 # 6. nginx in front + HTTPS certificate (certbot edits the nginx file and sets up auto-renewal)
 sudo cp docker/nginx/shelfy.conf /etc/nginx/sites-available/shelfy
-sudo sed -i 's/shelfy.example.in/yourdomain.in/g' /etc/nginx/sites-available/shelfy
+sudo sed -i 's/shelfy.example.in/yourdomain.in www.yourdomain.in/' /etc/nginx/sites-available/shelfy
 sudo ln -sf /etc/nginx/sites-available/shelfy /etc/nginx/sites-enabled/shelfy
 sudo nginx -t && sudo systemctl reload nginx
-sudo certbot --nginx -d yourdomain.in --redirect -m you@yourdomain.in --agree-tos
+sudo certbot --nginx -d yourdomain.in -d www.yourdomain.in --redirect -m you@example.com --agree-tos
 sudo certbot renew --dry-run      # confirms automatic renewal works
 
 # 7. Open https://yourdomain.in, sign up with your own email, confirm it, then:
